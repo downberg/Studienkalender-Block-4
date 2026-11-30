@@ -12,7 +12,7 @@
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <main class="app">
@@ -103,11 +103,14 @@
         const weekday = cellDate.getDay();
         const evs = getEventsForDate(data, key);
 
-        const dots = evs.length
-          ? evs.slice(0, 3).map((e) =>
-              `<span class="dot bg-${(CATS[e.category] || CATS.lecture).cls}"></span>`).join("") +
-            (evs.length > 3 ? '<span class="more">+</span>' : "")
-          : "";
+        /* Apple-Stil: kurze Termin-Chips direkt unter der Tageszahl */
+        const MAX_CHIPS = 3;
+        const shown = evs.length > MAX_CHIPS ? evs.slice(0, MAX_CHIPS - 1) : evs;
+        const chips = shown.map((e) => {
+          const cls = (CATS[e.category] || CATS.lecture).cls;
+          return `<span class="chip-ev c-${cls}">${escapeHtml(shortTitle(e))}</span>`;
+        }).join("") +
+          (evs.length > shown.length ? `<span class="chip-more">+${evs.length - shown.length}</span>` : "");
 
         const classes = ["cell"];
         if (out) classes.push("out");
@@ -121,11 +124,17 @@
 
         html += `<button class="${classes.join(" ")}" data-key="${key}" aria-label="${label}">
           <span class="daynum">${cellDate.getDate()}</span>
-          <span class="dots">${dots}</span>
+          <span class="ev-chips">${chips}</span>
         </button>`;
       }
       document.getElementById("grid").innerHTML = html;
       renderAgenda();
+    }
+
+    /* "HRL (1) – Ost" -> "HRL (1)": Kürzel ohne Dozent, passt in die schmale Zelle */
+    function shortTitle(e) {
+      const m = String(e.title || "").trim().match(/^(.*?)\s+[–-]\s+(\S+)$/);
+      return m && LECTURERS[m[2]] ? m[1] : String(e.title || "").trim();
     }
 
     /* Ein Listener für alle Zellen */

@@ -370,10 +370,8 @@ body::before {
 }
 
 .cal-pane {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 10px 8px 8px;
+  /* randlos über die volle Breite, wie in der Apple-Monatsansicht */
+  margin: 0 -18px;
   touch-action: pan-y;
 }
 .weekday-row {
@@ -390,35 +388,39 @@ body::before {
 }
 .weekday-row span.we { color: var(--text-3); }
 
+/* Monatsraster im Stil von Apple Kalender:
+   Wochen durch Linien getrennt, Termine als kleine Chips unter der Tageszahl */
 .grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
 }
 .cell {
-  min-height: 54px;
-  padding: 6px 0 5px;
+  min-width: 0;
+  min-height: 96px;
+  padding: 6px 2px 6px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  border-radius: var(--radius);
+  align-items: stretch;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
   transition: background-color 140ms ease;
 }
 .cell:active { background: var(--surface-2); }
 .cell .daynum {
+  align-self: center;
   width: 32px;
   height: 32px;
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   border-radius: 50%;
 }
 .cell.we .daynum { color: var(--text-2); }
 .cell.out .daynum { color: var(--text-3); }
-.cell.has .daynum { font-weight: 700; }
+.cell.out .ev-chips { opacity: 0.45; }
 .cell.today .daynum {
   background: var(--accent-fill);
   color: var(--on-accent);
@@ -426,9 +428,33 @@ body::before {
 }
 .cell.selected { background: var(--surface-2); }
 
-.dots { display: flex; gap: 3px; height: 6px; align-items: center; }
-.dots .dot { width: 6px; height: 6px; border-radius: 50%; }
-.dots .more { font-size: 10px; font-weight: 700; color: var(--text-2); line-height: 1; }
+.ev-chips { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow: hidden; }
+.chip-ev {
+  display: block;
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-align: left;
+  /* Text läuft rechts weich aus statt "…" – wie bei Apple */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 8px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 8px), transparent);
+}
+.c-lecture { color: var(--blue);   background: color-mix(in srgb, var(--blue) 18%, transparent); }
+.c-exam,
+.c-abgabe  { color: var(--red);    background: color-mix(in srgb, var(--red) 18%, transparent); }
+.c-block   { color: var(--green);  background: color-mix(in srgb, var(--green) 18%, transparent); }
+.c-holiday { color: var(--orange); background: color-mix(in srgb, var(--orange) 18%, transparent); }
+.chip-more {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
 
 .legend {
   display: flex;
@@ -895,7 +921,9 @@ body::before {
     align-items: start;
   }
   .agenda { margin-top: 0; }
-  .cell { min-height: 68px; }
+  .cal-pane { margin: 0; }
+  .cell { min-height: 104px; padding: 6px 4px; }
+  .chip-ev { font-size: 12px; }
   .cal-head { max-width: none; }
 
   /* Sheet wird zum zentrierten Dialog */
