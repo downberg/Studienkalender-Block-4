@@ -12,44 +12,33 @@
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
-  <main class="app">
-    <header class="cal-head">
-      <h1 class="cal-title" id="calTitle" aria-live="polite"></h1>
-      <div class="cal-nav">
+  <main class="app app-cal">
+    <!-- Bleibt beim Scrollen oben: aktueller Monat, Heute-Knopf, Wochentage -->
+    <div class="cal-sticky" id="calSticky">
+      <header class="cal-head">
+        <h1 class="cal-title" id="calTitle" aria-live="polite"></h1>
         <button class="today-pill pressable" id="todayBtn">Heute</button>
-        <button class="nav-btn pressable" id="prevBtn" aria-label="Vorheriger Monat"></button>
-        <button class="nav-btn pressable" id="nextBtn" aria-label="Nächster Monat"></button>
-      </div>
-    </header>
-
-    <div class="cal-layout">
-      <div>
-        <div class="cal-pane" id="calPane">
-          <div class="weekday-row" aria-hidden="true">
-            <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span>
-            <span class="we">Sa</span><span class="we">So</span>
-          </div>
-          <div class="grid" id="grid"></div>
-        </div>
-
-        <div class="legend">
-          <span><i class="bg-exam"></i>Klausur / Abgabe</span>
-          <span><i class="bg-lecture"></i>Vorlesung</span>
-          <span><i class="bg-block"></i>Block</span>
-          <span><i class="bg-holiday"></i>Feiertag</span>
+      </header>
+      <div class="cal-cols">
+        <div class="weekday-row" aria-hidden="true">
+          <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span>
+          <span class="we">Sa</span><span class="we">So</span>
         </div>
       </div>
+    </div>
 
-      <section class="agenda" aria-labelledby="agendaTitle">
-        <div class="section-head">
-          <h2 id="agendaTitle"></h2>
-          <span class="meta" id="agendaCount"></span>
-        </div>
-        <div class="group" id="agenda"></div>
-      </section>
+    <!-- Alle Monate untereinander, nach unten scrollen = nächster Monat -->
+    <div id="months"></div>
+
+    <div class="legend">
+      <span><i class="bg-exam"></i>Klausur / Abgabe</span>
+      <span><i class="bg-lecture"></i>Vorlesung</span>
+      <span><i class="bg-block"></i>Block</span>
+      <span><i class="bg-holiday"></i>Feiertag</span>
+      <span><i class="bg-lesson"></i>Unterricht</span>
     </div>
 
     <div class="reset-wrap">
@@ -66,42 +55,60 @@
     <div id="sheetBody"></div>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
   <script>
     let data = loadEvents();
-    const now = new Date();
-    let view = { year: now.getFullYear(), month: now.getMonth() };
     let selectedKey = null;
     const DAYS_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const monthsEl = document.getElementById("months");
 
-    /* Icons */
-    document.getElementById("prevBtn").innerHTML = ICON.chevL;
-    document.getElementById("nextBtn").innerHTML = ICON.chevR;
     document.getElementById("resetIcon").innerHTML = ICON.reset;
     mountTabbar("cal", () => openForm(selectedKey || todayKey(), null));
 
-    /* ============================ Monatsraster ============================ */
-    function renderCalendar() {
-      document.getElementById("calTitle").innerHTML =
-        `${MONTHS[view.month]} <span class="y">${view.year}</span>`;
+    const ymKey = (y, m) => `${y}-${pad(m + 1)}`;
 
-      const first = new Date(view.year, view.month, 1);
+    /* Welche Monate gezeigt werden: vom ersten Termin (spätestens 2 Monate zurück)
+       bis zum letzten Termin, mindestens 6 Monate in die Zukunft */
+    function monthRange() {
+      const n = new Date();
+      let start = new Date(n.getFullYear(), n.getMonth() - 2, 1);
+      let end = new Date(n.getFullYear(), n.getMonth() + 6, 1);
+      for (const key of Object.keys(data)) {
+        if (!data[key] || !data[key].length) continue;
+        const d = parseKey(key);
+        const first = new Date(d.getFullYear(), d.getMonth(), 1);
+        if (first < start) start = first;
+        if (first > end) end = first;
+      }
+      const list = [];
+      for (let d = start; d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+        list.push({ year: d.getFullYear(), month: d.getMonth() });
+      }
+      return list;
+    }
+
+    /* "HRL (1) – Ost" -> "HRL (1)": Kürzel ohne Dozent, passt in die schmale Zelle */
+    function shortTitle(e) {
+      const m = String(e.title || "").trim().match(/^(.*?)\s+[–-]\s+(\S+)$/);
+      return m && LECTURERS[m[2]] ? m[1] : String(e.title || "").trim();
+    }
+
+    /* ============================ Ein Monat ============================ */
+    function monthHTML({ year, month }) {
+      const first = new Date(year, month, 1);
       const startWeekday = (first.getDay() + 6) % 7; // Montag = 0
-      const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
-      const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
       const tKey = todayKey();
-      /* "Heute" nur anbieten, wenn ein anderer Monat gezeigt wird */
-      document.getElementById("todayBtn").hidden =
-        view.year === now.getFullYear() && view.month === now.getMonth();
 
-      let html = "";
-      for (let i = 0; i < totalCells; i++) {
-        const cellDate = new Date(view.year, view.month, 1 - startWeekday + i);
+      let cells = "";
+      for (let i = 0; i < startWeekday; i++) cells += '<span class="cell blank" aria-hidden="true"></span>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cellDate = new Date(year, month, day);
         const key = toKey(cellDate);
-        const out = cellDate.getMonth() !== view.month;
         const weekday = cellDate.getDay();
         const evs = getEventsForDate(data, key);
+        const lessons = lessonsOn(key);
 
         /* Apple-Stil: kurze Termin-Chips direkt unter der Tageszahl */
         const MAX_CHIPS = 3;
@@ -112,56 +119,32 @@
         }).join("") +
           (evs.length > shown.length ? `<span class="chip-more">+${evs.length - shown.length}</span>` : "");
 
+        /* Unterricht: winzige Fach-Kürzel, zwei pro Zeile */
+        const les = lessons.length
+          ? `<span class="lessons">${lessons.map((l) => `<i>${l.subject}</i>`).join("")}</span>` : "";
+
         const classes = ["cell"];
-        if (out) classes.push("out");
         if (weekday === 0 || weekday === 6) classes.push("we");
         if (key === tKey) classes.push("today");
         if (evs.length) classes.push("has");
         if (key === selectedKey) classes.push("selected");
 
-        const label = formatLongDate(key) +
-          (evs.length ? `, ${evs.length} ${evs.length === 1 ? "Termin" : "Termine"}` : "");
+        const parts = [];
+        if (evs.length) parts.push(`${evs.length} ${evs.length === 1 ? "Termin" : "Termine"}`);
+        if (lessons.length) parts.push(`${lessons.length} Doppelstunden`);
+        const label = formatLongDate(key) + (parts.length ? `, ${parts.join(", ")}` : "");
 
-        html += `<button class="${classes.join(" ")}" data-key="${key}" aria-label="${label}">
-          <span class="daynum">${cellDate.getDate()}</span>
+        cells += `<button class="${classes.join(" ")}" data-key="${key}" aria-label="${label}">
+          <span class="daynum">${day}</span>
           <span class="ev-chips">${chips}</span>
+          ${les}
         </button>`;
       }
-      document.getElementById("grid").innerHTML = html;
-      renderAgenda();
-    }
 
-    /* "HRL (1) – Ost" -> "HRL (1)": Kürzel ohne Dozent, passt in die schmale Zelle */
-    function shortTitle(e) {
-      const m = String(e.title || "").trim().match(/^(.*?)\s+[–-]\s+(\S+)$/);
-      return m && LECTURERS[m[2]] ? m[1] : String(e.title || "").trim();
-    }
-
-    /* Ein Listener für alle Zellen */
-    document.getElementById("grid").addEventListener("click", (e) => {
-      const cell = e.target.closest(".cell");
-      if (cell) openDay(cell.dataset.key);
-    });
-
-    /* ============================ Monatsliste ============================ */
-    function renderAgenda() {
-      const prefix = `${view.year}-${pad(view.month + 1)}-`;
+      /* Termine des Monats als Liste (ohne Unterricht) */
+      const prefix = `${ymKey(year, month)}-`;
       const list = allEventsSorted(data).filter((e) => e.date.startsWith(prefix));
-      const tKey = todayKey();
-
-      document.getElementById("agendaTitle").textContent = `Termine im ${MONTHS[view.month]}`;
-      document.getElementById("agendaCount").textContent = list.length ? String(list.length) : "";
-
-      const wrap = document.getElementById("agenda");
-      if (list.length === 0) {
-        wrap.innerHTML = `
-          <div class="empty">
-            <div class="t">Keine Termine in diesem Monat</div>
-            <div class="m">Tippe auf einen Tag oder auf das Plus, um einen Termin anzulegen.</div>
-          </div>`;
-        return;
-      }
-      wrap.innerHTML = list.map((e) => {
+      const rows = list.map((e) => {
         const dt = parseKey(e.date);
         const cat = CATS[e.category] || CATS.lecture;
         return `
@@ -177,11 +160,69 @@
             </span>
           </button>`;
       }).join("");
+
+      return `
+        <section class="month" id="m-${ymKey(year, month)}" data-ym="${ymKey(year, month)}"
+          aria-label="${MONTHS[month]} ${year}">
+          <div class="cal-cols">
+            <div>
+              <h2 class="month-label">${MONTHS[month]}${year !== new Date().getFullYear() ? ` <span class="y">${year}</span>` : ""}</h2>
+              <div class="grid">${cells}</div>
+            </div>
+            ${list.length ? `
+              <div class="month-list">
+                <h3 class="month-list-title">Termine im ${MONTHS[month]}</h3>
+                <div class="group">${rows}</div>
+              </div>` : ""}
+          </div>
+        </section>`;
     }
-    document.getElementById("agenda").addEventListener("click", (e) => {
+
+    function renderCalendar() {
+      monthsEl.innerHTML = monthRange().map(monthHTML).join("");
+      observeMonths();
+    }
+
+    /* Ein Listener für Zellen und Listen aller Monate */
+    monthsEl.addEventListener("click", (e) => {
+      const cell = e.target.closest(".cell[data-key]");
+      if (cell) { openDay(cell.dataset.key); return; }
       const row = e.target.closest(".row");
       if (row) openForm(row.dataset.date, row.dataset.id);
     });
+
+    /* Markierung des gewählten Tages ohne alles neu zu zeichnen */
+    function setSelected(key) {
+      monthsEl.querySelectorAll(".cell.selected").forEach((c) => c.classList.remove("selected"));
+      selectedKey = key;
+      if (key) {
+        const c = monthsEl.querySelector(`.cell[data-key="${key}"]`);
+        if (c) c.classList.add("selected");
+      }
+    }
+
+    /* ---- Titel oben zeigt den Monat, der gerade im Blick ist ---- */
+    let monthObserver = null;
+    function setTitle(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      document.getElementById("calTitle").innerHTML = `${MONTHS[m - 1]} <span class="y">${y}</span>`;
+    }
+    function observeMonths() {
+      if (monthObserver) monthObserver.disconnect();
+      const top = document.getElementById("calSticky").offsetHeight;
+      document.documentElement.style.setProperty("--sticky-h", `${top}px`);
+      monthObserver = new IntersectionObserver((entries) => {
+        for (const en of entries) if (en.isIntersecting) setTitle(en.target.dataset.ym);
+      }, { rootMargin: `-${top}px 0px -65% 0px` });
+      monthsEl.querySelectorAll(".month").forEach((m) => monthObserver.observe(m));
+    }
+
+    function scrollToMonth(y, m, smooth) {
+      const el = document.getElementById(`m-${ymKey(y, m)}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: smooth && !reduceMotion.matches ? "smooth" : "auto", block: "start" });
+      setTitle(ymKey(y, m));
+    }
 
     /* ============================ Sheet ============================ */
     const scrim = document.getElementById("scrim");
@@ -211,7 +252,7 @@
     function closeSheet() {
       sheet.classList.remove("open");
       scrim.classList.remove("open");
-      if (selectedKey) { selectedKey = null; renderCalendar(); }
+      setSelected(null);
       if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     }
     scrim.addEventListener("click", closeSheet);
@@ -219,9 +260,9 @@
 
     /* ---- Tagesansicht ---- */
     function openDay(key) {
-      selectedKey = key;
-      renderCalendar();
+      setSelected(key);
       const evs = getEventsForDate(data, key);
+      const lessons = lessonsOn(key);
       const dt = parseKey(key);
       let body = sheetHead(
         `${dt.getDate()}. ${MONTHS[dt.getMonth()]}`,
@@ -240,8 +281,21 @@
               <span class="chev">${ICON.chevR}</span>
             </button>`;
         }).join("") + "</div>";
-      } else {
+      } else if (!lessons.length) {
         body += '<div class="empty"><div class="m">Keine Termine an diesem Tag.</div></div>';
+      }
+
+      if (lessons.length) {
+        body += `
+          <div class="lesson-list">
+            <div class="lesson-head">Unterricht</div>
+            ${lessons.map((l) => `
+              <div class="lesson-row">
+                <span class="lt">${l.start}-${l.end}</span>
+                <span class="ls">${SUBJECT_NAMES[l.subject] || l.subject}</span>
+                <span class="lm">${l.teacher} · ${/^\d/.test(l.room) ? "Raum " : ""}${l.room}</span>
+              </div>`).join("")}
+          </div>`;
       }
 
       /* Kalorien des Tages, Tipp öffnet den Tracker für genau diesen Tag */
@@ -350,8 +404,6 @@
         };
         if (!record.title) return;
         upsertEvent(data, newDate, record);
-        const nd = parseKey(newDate);
-        view = { year: nd.getFullYear(), month: nd.getMonth() };
         selectedKey = null;
         closeSheet();
         renderCalendar();
@@ -398,59 +450,23 @@
     });
 
     /* ============================ Steuerung ============================ */
-    function shiftMonth(delta) {
-      const d = new Date(view.year, view.month + delta, 1);
-      view = { year: d.getFullYear(), month: d.getMonth() };
-      renderCalendar();
-      /* Kurzes Einblenden in Blätterrichtung zeigt, wohin gewechselt wurde */
-      if (!reduceMotion.matches) {
-        document.getElementById("grid").animate(
-          [{ opacity: 0, transform: `translateX(${delta * 14}px)` }, { opacity: 1, transform: "none" }],
-          { duration: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
-      }
-    }
-    document.getElementById("prevBtn").addEventListener("click", () => shiftMonth(-1));
-    document.getElementById("nextBtn").addEventListener("click", () => shiftMonth(1));
     document.getElementById("todayBtn").addEventListener("click", () => {
       const n = new Date();
-      view = { year: n.getFullYear(), month: n.getMonth() };
-      renderCalendar();
+      scrollToMonth(n.getFullYear(), n.getMonth(), true);
     });
 
-    /* Wischen über dem Monatsraster blättert */
-    (() => {
-      const pane = document.getElementById("calPane");
-      let x0 = null, y0 = 0;
-      pane.addEventListener("touchstart", (e) => {
-        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
-      }, { passive: true });
-      pane.addEventListener("touchend", (e) => {
-        if (x0 === null) return;
-        const dx = e.changedTouches[0].clientX - x0;
-        const dy = e.changedTouches[0].clientY - y0;
-        x0 = null;
-        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftMonth(dx < 0 ? 1 : -1);
-      }, { passive: true });
-    })();
-
-    /* Tastatur: Esc schließt, Pfeile blättern (nur ohne offenes Sheet) */
+    /* Tastatur: Esc schließt das Sheet */
     document.addEventListener("keydown", (e) => {
-      const open = sheet.classList.contains("open");
-      if (e.key === "Escape" && open) { closeSheet(); return; }
-      if (open || e.target.closest("input, textarea")) return;
-      if (e.key === "ArrowLeft") shiftMonth(-1);
-      if (e.key === "ArrowRight") shiftMonth(1);
+      if (e.key === "Escape" && sheet.classList.contains("open")) closeSheet();
     });
 
     /* Deep-Links: ?d=YYYY-MM-DD öffnet den Tag, ?new=1 das Formular */
     const params = new URLSearchParams(location.search);
     const deep = params.get("d");
     const validDeep = deep && /^\d{4}-\d{2}-\d{2}$/.test(deep);
-    if (validDeep) {
-      const dt = parseKey(deep);
-      view = { year: dt.getFullYear(), month: dt.getMonth() };
-    }
     renderCalendar();
+    const startDt = validDeep ? parseKey(deep) : new Date();
+    scrollToMonth(startDt.getFullYear(), startDt.getMonth(), false);
     if (validDeep) openDay(deep);
     else if (params.get("new")) openForm(todayKey(), null);
   </script>

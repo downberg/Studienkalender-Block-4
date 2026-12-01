@@ -14,6 +14,30 @@ const CATS = {
   holiday: { label: "Feiertag",   color: "var(--orange)", cls: "holiday" },
 };
 
+/* ---- Berufsschul-Stundenplan (nur Anzeige, wird nicht gespeichert) ----
+   Doppelstunden 1/2, 3/4, 5/6, 7/8. Pro Wochentag (1 = Montag):
+   [Fach, Lehrkraft, Raum], null = frei. Gilt jede Woche im Zeitraum.  */
+const LESSON_SLOTS = [["08:00", "09:30"], ["09:55", "11:25"], ["11:40", "13:10"], ["13:55", "15:25"]];
+const TIMETABLE = {
+  1: [["WBL", "BUN", "2.05"], ["EVP", "WEL", "2.05"], ["GIT", "WIB", "2.10"], ["GIT", "WIB", "2.10"]],
+  2: [["SWD", "FES", "2.08"], ["GIT", "PAN", "2.10"], ["EVP", "WEL", "2.05"], ["EVP", "WEL", "2.05"]],
+  3: [["GIT", "WIB", "2.10"], ["POL", "LES", "2.05"], ["SWD", "FES", "2.05"], ["GIT", "PAN", "2.10"]],
+  4: [["WBL", "BUN", "2.05"], ["GIT", "WEL", "2.10"], ["ENG", "LOH", "2.05"], ["GIT", "PAN", "2.10"]],
+  5: [["GIT", "WEL", "2.05"], ["WBL", "BUN", "2.05"], ["SPO", "HFM", "Ahorn 1"], null],
+};
+const LESSON_RANGE = { from: "2026-12-01", to: "2026-12-18" };
+const SUBJECT_NAMES = { ENG: "Englisch", POL: "Politik", SPO: "Sport" };
+
+function lessonsOn(key) {
+  if (key < LESSON_RANGE.from || key > LESSON_RANGE.to) return [];
+  const [y, m, d] = key.split("-").map(Number);
+  const day = TIMETABLE[new Date(y, m - 1, d).getDay()];
+  if (!day) return [];
+  return day.map((l, i) => l && {
+    subject: l[0], teacher: l[1], room: l[2], start: LESSON_SLOTS[i][0], end: LESSON_SLOTS[i][1],
+  }).filter(Boolean);
+}
+
 /* Kategorien, die als "Deadline" (rot) auf der Startseite zählen */
 const DEADLINE_CATS = ["exam", "abgabe"];
 
