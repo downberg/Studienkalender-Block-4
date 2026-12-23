@@ -3,70 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f3f3f5" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#e9eef0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c1f28" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Studienkalender" />
   <title>Kalorien · Studienkalender</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" href="icon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="preload" href="funnel-display.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="funnel-sans.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
-  <main class="app page">
-    <header class="cal-head">
-      <h1 class="cal-title">Kalorien</h1>
-      <div class="cal-nav">
-        <button class="today-pill pressable" id="todayBtn">Heute</button>
+  <main class="app">
+    <header class="head">
+      <h1>Kalorien</h1>
+      <div class="head-nav">
+        <button class="pill pressable" id="todayBtn">Heute</button>
         <button class="nav-btn pressable" id="prevBtn" aria-label="Vorheriger Tag"></button>
         <button class="nav-btn pressable" id="nextBtn" aria-label="Nächster Tag"></button>
       </div>
     </header>
 
-    <div class="train-layout">
-      <div>
-        <section aria-labelledby="h-day">
-          <div class="today-card">
-            <div class="kcal-day" id="h-day" aria-live="polite"></div>
-            <div class="kcal-total"><span id="total">0</span><span class="u">kcal</span></div>
-            <div class="kcal-meter" aria-hidden="true"><span id="meter"></span></div>
-            <div class="kcal-goal" id="goalLine"></div>
-
-            <form class="kcal-form" id="addForm" autocomplete="off">
-              <input class="input" id="f-name" type="text" placeholder="Was? (optional)" aria-label="Was gegessen" />
-              <input class="input kcal-in" id="f-kcal" type="text" inputmode="decimal" placeholder="kcal" aria-label="Kalorien" />
-              <button class="btn btn-save pressable kcal-add" id="f-add" type="submit" aria-label="Hinzufügen" disabled></button>
-            </form>
-            <p class="kcal-hint">Mehrere Werte auf einmal: z. B. <b>250+120+80</b></p>
-
-            <div class="chips" id="recent"></div>
+    <div class="split">
+      <div class="left">
+        <div class="dial kcal-dial">
+          <svg class="ring" id="ring" viewBox="0 0 400 400" aria-hidden="true"></svg>
+          <div class="dial-mid" aria-live="polite">
+            <span class="sub" id="h-day"></span>
+            <span class="big" id="total">0</span>
+            <span class="lbl">kcal</span>
           </div>
-        </section>
-
-        <section aria-labelledby="h-entries">
-          <div class="section-head">
-            <h2 id="h-entries">Einträge</h2>
-            <span class="meta" id="entryCount"></span>
-          </div>
-          <div class="group" id="entries"></div>
-        </section>
+        </div>
       </div>
 
-      <section aria-labelledby="h-week">
-        <div class="section-head">
-          <h2 id="h-week">Letzte 7 Tage</h2>
-          <span class="meta" id="weekAvg"></span>
-        </div>
-        <div class="group" id="week"></div>
-      </section>
+      <div>
+        <section class="sec" aria-label="Eintragen">
+          <div class="kcal-goal" id="goalLine"></div>
+          <form class="kcal-form" id="addForm" autocomplete="off">
+            <input class="input" id="f-name" type="text" placeholder="Was? (optional)" aria-label="Was gegessen" />
+            <input class="input kcal-in" id="f-kcal" type="text" inputmode="decimal" placeholder="kcal" aria-label="Kalorien" />
+            <button class="btn btn-save pressable kcal-add" id="f-add" type="submit" aria-label="Hinzufügen" disabled></button>
+          </form>
+          <p class="note">Mehrere Werte auf einmal gehen auch, z. B. 250+120+80</p>
+          <div class="chips" id="recent"></div>
+        </section>
+
+        <section class="sec" aria-labelledby="h-entries">
+          <div class="sec-head"><h2 id="h-entries">Einträge</h2><span id="entryCount"></span></div>
+          <div class="list" id="entries"></div>
+        </section>
+
+        <section class="sec" aria-labelledby="h-week">
+          <div class="sec-head"><h2 id="h-week">Letzte 7 Tage</h2><span id="weekAvg"></span></div>
+          <div class="cols" id="week"></div>
+        </section>
+      </div>
     </div>
   </main>
 
-  <nav class="tabbar" id="tabbar" aria-label="Hauptnavigation"></nav>
+  <nav class="nav" id="tabbar" aria-label="Hauptnavigation"></nav>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=20"></script>
   <script>
     /* ===========================================================
        Kalorien-Tracker: pro Tag beliebig viele Einträge, Summe wird addiert.
@@ -100,20 +101,25 @@
       return sum > 0 ? Math.round(sum) : null;
     }
 
+    /* ---- Zifferblatt: 100 Striche = Tagesziel. Alles darüber beginnt oben wieder in Rot. ---- */
+    function renderRing(total) {
+      const on = Math.round((total / goal) * 100);
+      document.getElementById("ring").innerHTML = Array.from({ length: 100 }, (_, i) =>
+        tick(i * 3.6, i % 25 === 0 ? 146 : 156, 182, i < on - 100 ? "over" : i < on ? "on" : "", "stroke-width:5")).join("");
+    }
+
     /* ---- Tageskarte ---- */
     function renderDay() {
       const dt = parseKey(dayKey);
       const rel = daysUntil(dayKey);
-      document.getElementById("h-day").textContent =
-        `${DAYS_LONG[dt.getDay()]}, ${dt.getDate()}. ${MONTHS[dt.getMonth()]}` +
-        (Math.abs(rel) <= 1 ? ` · ${relativeLabel(rel)}` : "");
+      document.getElementById("h-day").textContent = Math.abs(rel) <= 1
+        ? relativeLabel(rel)
+        : `${DAYS_LONG[dt.getDay()].slice(0, 2)}, ${dt.getDate()}. ${MONTHS[dt.getMonth()]}`;
       document.getElementById("todayBtn").hidden = dayKey === todayKey();
 
       const total = calorieTotal(cal, dayKey);
       document.getElementById("total").textContent = fmt(total);
-      const meter = document.getElementById("meter");
-      meter.style.width = `${Math.min(100, (total / goal) * 100)}%`;
-      meter.classList.toggle("over", total > goal);
+      renderRing(total);
 
       const line = document.getElementById("goalLine");
       if (editingGoal) {
@@ -121,7 +127,7 @@
           <form class="goal-form" id="goalForm">
             <label for="g-in">Tagesziel</label>
             <input class="input" id="g-in" type="text" inputmode="numeric" value="${goal}" />
-            <button class="link-btn pressable" type="submit">OK</button>
+            <button class="pill pressable" type="submit">Speichern</button>
           </form>`;
         const inp = line.querySelector("#g-in");
         inp.focus(); inp.select();
@@ -137,7 +143,7 @@
         const status = diff >= 0
           ? `noch <b>${fmt(diff)}</b> kcal`
           : `<b class="is-over">${fmt(-diff)}</b> kcal über Ziel`;
-        line.innerHTML = `<span>${status}</span><button class="goal-btn" id="goalBtn">Ziel ${fmt(goal)} kcal</button>`;
+        line.innerHTML = `<span>${status}</span><button class="more" id="goalBtn">Ziel ${fmt(goal)} kcal</button>`;
         line.querySelector("#goalBtn").addEventListener("click", () => { editingGoal = true; renderDay(); });
       }
 
@@ -163,9 +169,7 @@
           </span>
           <span class="kv">${fmt(e.kcal)} kcal</span>
           <button class="del-btn" data-del="${e.id}" aria-label="${escapeAttr((e.name || "Eintrag") + " löschen")}">${ICON.close}</button>
-        </div>`).join("") + `
-        <div class="kcal-row sum"><span class="ev-text"><span class="t">Summe</span></span>
-          <span class="kv">${fmt(calorieTotal(cal, dayKey))} kcal</span><span class="del-space"></span></div>`;
+        </div>`).join("");
     }
     document.getElementById("entries").addEventListener("click", (e) => {
       const b = e.target.closest("[data-del]");
@@ -211,28 +215,27 @@
     function renderWeek() {
       const tKey = todayKey();
       const days = [];
-      for (let i = 0; i < 7; i++) days.push(shiftKey(tKey, -i));
+      for (let i = 6; i >= 0; i--) days.push(shiftKey(tKey, -i));
       const totals = days.map((k) => calorieTotal(cal, k));
       const logged = totals.filter((t) => t > 0);
       document.getElementById("weekAvg").textContent =
         logged.length ? `Ø ${fmt(logged.reduce((a, b) => a + b, 0) / logged.length)} kcal` : "";
-      const max = Math.max(goal, ...totals);
+      const max = Math.max(goal * 1.1, ...totals);
       document.getElementById("week").innerHTML = days.map((k, i) => {
         const dt = parseKey(k);
         const t = totals[i];
         return `
-          <button class="row week-row ${k === dayKey ? "is-sel" : ""}" data-key="${k}">
-            <span class="datebox ${k === tKey ? "is-today" : ""}">
-              <span class="m">${["So","Mo","Di","Mi","Do","Fr","Sa"][dt.getDay()]}</span>
-              <span class="d">${dt.getDate()}</span>
-            </span>
-            <span class="wbar"><span class="${t > goal ? "over" : ""}" style="width:${(t / max) * 100}%"></span></span>
-            <span class="when">${t ? fmt(t) + " kcal" : "–"}</span>
+          <button class="col ${k === dayKey ? "is-sel" : ""}" data-key="${k}"
+            aria-label="${formatLongDate(k)}: ${t ? fmt(t) + " kcal" : "nichts eingetragen"}">
+            <span class="v">${t ? fmt(t) : ""}</span>
+            <span class="shaft" style="--goal:${(goal / max) * 100}%"><i class="${t > goal ? "over" : ""}" style="height:${(t / max) * 100}%"></i></span>
+            <span class="dd">${dt.getDate()}</span>
+            <span class="wd">${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][dt.getDay()]}</span>
           </button>`;
       }).join("");
     }
     document.getElementById("week").addEventListener("click", (e) => {
-      const r = e.target.closest(".week-row");
+      const r = e.target.closest(".col");
       if (r) { dayKey = r.dataset.key; renderAll(); window.scrollTo({ top: 0, behavior: "smooth" }); }
     });
 
@@ -252,7 +255,7 @@
       });
       saveCalories(cal);
       renderAll();
-      toast(`+${fmt(kcal)} kcal · ${fmt(calorieTotal(cal, dayKey))} gesamt`);
+      toast(`+${fmt(kcal)} kcal, zusammen ${fmt(calorieTotal(cal, dayKey))}`);
     }
     document.getElementById("addForm").addEventListener("submit", (e) => {
       e.preventDefault();

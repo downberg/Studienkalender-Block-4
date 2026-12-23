@@ -3,283 +3,255 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f3f3f5" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#e9eef0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c1f28" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Studienkalender" />
   <title>Training · Studienkalender</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" href="icon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="preload" href="funnel-display.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="funnel-sans.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
-  <main class="app page">
-    <header class="page-head">
+  <main class="app">
+    <header class="head">
       <h1>Training</h1>
-      <p class="sub">Oberkörper-Plan · Montag bis Donnerstag</p>
+      <p id="weekMeta"></p>
     </header>
 
-    <div class="train-layout">
-      <div>
-        <nav class="tw-rail" id="rail" aria-label="Trainingstag wählen"></nav>
-        <section class="tw-hero" id="hero" aria-live="polite"></section>
-        <section aria-labelledby="h-ex" id="exWrap">
-          <div class="section-head"><h2 id="h-ex">Übungen</h2><span class="meta" id="exMeta"></span></div>
-          <p class="tw-hint">Antippen = erledigt · Gedrückt halten = Ausführung</p>
-          <ol class="tw-list" id="exList"></ol>
-        </section>
-      </div>
+    <div class="gym">
+      <nav class="week" id="rail" aria-label="Trainingstag wählen"></nav>
 
-      <div>
-        <section aria-labelledby="h-vol">
-          <div class="section-head"><h2 id="h-vol">Sätze pro Woche</h2><span class="meta">je Muskel</span></div>
-          <div class="tw-vol" id="vol"></div>
+      <section class="gym-top" aria-label="Gewählter Tag">
+        <div class="dial" id="dial"></div>
+        <div id="dayText"></div>
+      </section>
+
+      <div class="gym-main">
+        <section class="sec" aria-labelledby="h-ex" id="exWrap">
+          <h2 id="h-ex">Übungen</h2>
+          <p class="note">Antippen hakt ab. Gedrückt halten oder der Pfeil zeigt die Ausführung.</p>
+          <ol class="list" id="exList"></ol>
         </section>
-        <section aria-labelledby="h-rules">
-          <div class="section-head"><h2 id="h-rules">So trainierst du</h2></div>
-          <div class="tw-rules">
-            <div class="tw-rule"><span class="k">01</span><div><b>Aufwärmen</b><span>5 Min. Rudergerät oder Crosstrainer, dann 2 leichte Sätze der ersten Übung.</span></div></div>
-            <div class="tw-rule"><span class="k">02</span><div><b>Doppelte Progression</b><span>Schaffst du in allen Sätzen das obere Ende der Wiederholungen, nimm nächstes Mal 2,5 kg mehr.</span></div></div>
-            <div class="tw-rule"><span class="k">03</span><div><b>1–2 Wdh. im Tank</b><span>Jeder Satz endet kurz vor dem Muskelversagen, mit sauberer Technik.</span></div></div>
-            <div class="tw-rule"><span class="k">04</span><div><b>Fr bis So Pause</b><span>Drei Tage Regeneration. Viel Eiweiß (ca. 2 g pro kg Körpergewicht) und 7–9 Std. Schlaf.</span></div></div>
-          </div>
+        <section class="sec" aria-labelledby="h-plan" id="planWrap" hidden>
+          <h2 id="h-plan">Dein Plan ab Montag</h2>
+          <ol class="list" id="planList"></ol>
+        </section>
+        <section class="sec vol-sec" aria-labelledby="h-vol">
+          <h2 id="h-vol">Sätze pro Woche</h2>
+          <p class="note" id="volNote"></p>
+          <div class="vol" id="vol"></div>
+        </section>
+        <section class="sec" aria-labelledby="h-rules">
+          <h2 id="h-rules">So trainierst du</h2>
+          <dl class="list rules">
+            <div><dt>Aufwärmen</dt><dd>5 Min. Rudergerät oder Crosstrainer, dann 2 leichte Sätze der ersten Übung.</dd></div>
+            <div><dt>Doppelte Progression</dt><dd>Schaffst du in allen Sätzen das obere Ende der Wiederholungen, nimm nächstes Mal 2,5 kg mehr.</dd></div>
+            <div><dt>1–2 Wdh. im Tank</dt><dd>Jeder Satz endet kurz vor dem Muskelversagen, mit sauberer Technik.</dd></div>
+            <div><dt>Fr bis So Pause</dt><dd>Drei Tage Regeneration. Viel Eiweiß (ca. 2 g pro kg Körpergewicht) und 7–9 Std. Schlaf.</dd></div>
+          </dl>
         </section>
       </div>
     </div>
   </main>
 
-  <nav class="tabbar" id="tabbar" aria-label="Hauptnavigation"></nav>
+  <nav class="nav" id="tabbar" aria-label="Hauptnavigation"></nav>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=20"></script>
+  <script src="plan.js?v=20"></script>
   <script>
-    /* ===========================================================
-       Trainingsplan: 4 Tage Oberkörper, Montag bis Donnerstag.
-       Jeder Muskel wird zweimal pro Woche trainiert.
-       Übung anpassen: name, sets (Anzahl), reps, rest (Pause), tip (Technik),
-       hit = { Muskel: Anteil } für die Wochenübersicht (1 = voll, 0.5 = mit).
-       =========================================================== */
-    const PLAN = [
-      { dow: 1, short: "Push", title: "Brust & Schultern", focus: ["Brust", "Schultern", "Trizeps"], exercises: [
-        { name: "Bankdrücken (Langhantel)", sets: 4, reps: "6–8", rest: "2:30", hit: { Brust: 1, Trizeps: 0.5 },
-          tip: "Schulterblätter zusammen und nach unten, Füße fest am Boden. Stange zur unteren Brust führen." },
-        { name: "Schrägbankdrücken (Kurzhantel)", sets: 3, reps: "8–10", rest: "2:00", hit: { Brust: 1, Schultern: 0.5 },
-          tip: "Bank auf 30°. Unten tief dehnen, oben die Hanteln nicht zusammenschlagen." },
-        { name: "Schulterdrücken sitzend (Kurzhantel)", sets: 3, reps: "8–10", rest: "2:00", hit: { Schultern: 1, Trizeps: 0.5 },
-          tip: "Rücken an der Lehne, Ellbogen leicht vor dem Körper. Kein Hohlkreuz." },
-        { name: "Seitheben (Kurzhantel)", sets: 4, reps: "12–15", rest: "1:00", hit: { Schultern: 1 },
-          tip: "Leicht vorgebeugt, Ellbogen führen. Nur bis Schulterhöhe, langsam ablassen." },
-        { name: "Cable Flys (Kabelzug)", sets: 3, reps: "12–15", rest: "1:00", hit: { Brust: 1 },
-          tip: "Kabel auf Brusthöhe, leicht gebeugte Arme. In der Mitte 1 Sekunde zusammendrücken." },
-        { name: "Trizepsdrücken am Seil", sets: 3, reps: "10–12", rest: "1:00", hit: { Trizeps: 1 },
-          tip: "Ellbogen fest am Körper, unten das Seil auseinanderziehen." },
-      ] },
-      { dow: 2, short: "Pull", title: "Rücken & Bizeps", focus: ["Rücken", "Bizeps", "hintere Schulter"], exercises: [
-        { name: "Klimmzüge (oder Latzug)", sets: 4, reps: "6–10", rest: "2:30", hit: { Rücken: 1, Bizeps: 0.5 },
-          tip: "Brust zur Stange, Schulterblätter zuerst nach unten ziehen. Schaffst du keine 6, nimm den Latzug." },
-        { name: "Langhantelrudern", sets: 4, reps: "8–10", rest: "2:00", hit: { Rücken: 1, Bizeps: 0.5 },
-          tip: "Oberkörper ca. 45° vorgebeugt, Rücken gerade. Stange zum Bauchnabel ziehen." },
-        { name: "Latzug eng (neutraler Griff)", sets: 3, reps: "10–12", rest: "1:30", hit: { Rücken: 1 },
-          tip: "Leicht zurücklehnen, Ellbogen zur Hüfte ziehen. Oben voll strecken." },
-        { name: "Face Pulls", sets: 3, reps: "15", rest: "1:00", hit: { Schultern: 1 },
-          tip: "Seil auf Augenhöhe, Richtung Stirn ziehen und Hände nach außen drehen. Gut für gesunde Schultern." },
-        { name: "SZ-Curls", sets: 3, reps: "8–10", rest: "1:30", hit: { Bizeps: 1 },
-          tip: "Ellbogen bleiben ruhig neben dem Körper, kein Schwung aus dem Rücken." },
-        { name: "Hammer-Curls", sets: 3, reps: "10–12", rest: "1:00", hit: { Bizeps: 1 },
-          tip: "Daumen zeigt nach oben. Trainiert auch den Unterarm." },
-        { name: "Hanging Leg Raises", sets: 3, reps: "10–15", rest: "1:00", hit: { Bauch: 1 },
-          tip: "Becken nach oben einrollen, nicht nur die Beine schwingen." },
-      ] },
-      { dow: 3, short: "Arme", title: "Schultern & Arme", focus: ["Schultern", "Bizeps", "Trizeps"], exercises: [
-        { name: "Arnold Press", sets: 3, reps: "8–10", rest: "2:00", hit: { Schultern: 1, Trizeps: 0.5 },
-          tip: "Handflächen starten zu dir, beim Drücken nach vorne drehen. Kontrolliert ablassen." },
-        { name: "Seitheben am Kabel", sets: 4, reps: "12–15", rest: "1:00", hit: { Schultern: 1 },
-          tip: "Einarmig, Kabel hinter dem Körper. Konstante Spannung über die ganze Bewegung." },
-        { name: "Reverse Flys (Maschine)", sets: 3, reps: "12–15", rest: "1:00", hit: { Schultern: 1, Rücken: 0.5 },
-          tip: "Arme fast gestreckt, Bewegung kommt aus der hinteren Schulter, nicht aus dem Nacken." },
-        { name: "Dips (oder enges Bankdrücken)", sets: 3, reps: "8–10", rest: "2:00", hit: { Trizeps: 1, Brust: 0.5 },
-          tip: "Oberkörper aufrecht für mehr Trizeps. Nur so tief, wie die Schulter es angenehm erlaubt." },
-        { name: "Schrägbank-Curls (Kurzhantel)", sets: 3, reps: "10–12", rest: "1:00", hit: { Bizeps: 1 },
-          tip: "Bank auf 45°, Arme hängen hinter dem Körper. Starke Dehnung unten." },
-        { name: "Trizeps über Kopf am Kabel", sets: 3, reps: "10–12", rest: "1:00", hit: { Trizeps: 1 },
-          tip: "Ellbogen zeigen nach vorne und bleiben eng. Unten tief dehnen." },
-        { name: "Shrugs (Kurzhantel)", sets: 3, reps: "12–15", rest: "1:00", hit: { Nacken: 1 },
-          tip: "Schultern gerade nach oben zu den Ohren ziehen, oben 1 Sekunde halten. Nicht kreisen." },
-      ] },
-      { dow: 4, short: "Upper", title: "Brust & Rücken", focus: ["Brust", "Rücken", "Schultern"], exercises: [
-        { name: "Schrägbankdrücken (Langhantel)", sets: 4, reps: "6–8", rest: "2:30", hit: { Brust: 1, Schultern: 0.5, Trizeps: 0.5 },
-          tip: "Bank auf 30°. Stange zum oberen Brustbereich, Ellbogen ca. 45° vom Körper." },
-        { name: "Rudern am Kabel (sitzend)", sets: 4, reps: "10–12", rest: "2:00", hit: { Rücken: 1, Bizeps: 0.5 },
-          tip: "Brust raus, Griff zum Bauch ziehen und Schulterblätter zusammendrücken." },
-        { name: "Brustpresse (Maschine)", sets: 3, reps: "10–12", rest: "1:30", hit: { Brust: 1, Trizeps: 0.5 },
-          tip: "Griffe auf Brusthöhe, oben nicht ganz durchstrecken, damit die Spannung bleibt." },
-        { name: "Latzug breit", sets: 3, reps: "10–12", rest: "1:30", hit: { Rücken: 1, Bizeps: 0.5 },
-          tip: "Stange zur oberen Brust, nicht in den Nacken. Ellbogen nach unten führen." },
-        { name: "Butterfly (Maschine)", sets: 3, reps: "12–15", rest: "1:00", hit: { Brust: 1 },
-          tip: "Langsam öffnen und in der Mitte kurz halten." },
-        { name: "Überzüge am Kabel", sets: 3, reps: "12–15", rest: "1:00", hit: { Rücken: 1 },
-          tip: "Arme fast gestreckt, Stange im Bogen bis zu den Oberschenkeln drücken. Isoliert den Latissimus." },
-        { name: "Kabel-Crunches", sets: 3, reps: "12–15", rest: "1:00", hit: { Bauch: 1 },
-          tip: "Kniend, Seil am Kopf. Wirbelsäule einrollen, nicht aus der Hüfte ziehen." },
-      ] },
-    ];
-    const DAY_NAMES = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
     const DAY_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
     /* Alte Daten vom früheren 2-Tage-Split aufräumen */
     ["training_shift", "training_done", "training_checks"].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
 
-    const todayDow = () => new Date().getDay();
-    const planFor = (dow) => PLAN.find((p) => p.dow === dow) || null;
     let selected = todayDow();  // 1–4 = Trainingstag, sonst Ruhe
 
-    const totalSets = (p) => p.exercises.reduce((a, x) => a + x.sets, 0);
-    const restSec = (r) => { const [m, s] = r.split(":").map(Number); return m * 60 + s; };
-    /* Grobe Dauer: Sätze à ~45 s plus Pausen plus 10 Min. Aufwärmen */
-    const duration = (p) => Math.round((p.exercises.reduce((a, x) => a + x.sets * (45 + restSec(x.rest)), 0) / 60 + 10) / 5) * 5;
+    /* "Bankdrücken (Langhantel)" -> Name und Zusatz getrennt anzeigen */
+    function splitName(name) {
+      const m = name.match(/^(.*?)\s*\((.*)\)$/);
+      return m ? { main: m[1], extra: m[2] } : { main: name, extra: "" };
+    }
+    const joinDe = (a) => a.length > 1 ? a.slice(0, -1).join(", ") + " und " + a[a.length - 1] : a[0];
+
+    function selectDay(dow) { selected = dow; render(); }
 
     function renderRail() {
       const t = todayDow();
+      const full = PLAN.filter((p) => doneCount(p) === p.exercises.length).length;
+      document.getElementById("weekMeta").textContent = `${full} von ${PLAN.length} Tagen geschafft`;
       const tile = (dow, top, bottom) => {
-        const isRest = dow === 0;
-        const on = isRest ? !planFor(selected) : selected === dow;
-        const isToday = isRest ? !planFor(t) : t === dow;
-        return `<button class="tw-tile pressable ${isRest ? "rest" : ""}" aria-pressed="${on}" data-dow="${dow}">
-          <span class="d">${top}</span><span class="f">${bottom}</span>${isToday ? '<span class="now">Heute</span>' : ""}</button>`;
+        const p = planFor(dow);
+        const on = p ? selected === dow : !planFor(selected);
+        const isToday = p ? t === dow : !planFor(t);
+        const n = p ? doneCount(p) : 0;
+        return `<button class="day" aria-pressed="${on}" data-dow="${dow}">
+          <span class="d">${top}${isToday ? '<span class="now"><b>heute</b></span>' : ""}</span>
+          <span class="f">${bottom}</span>
+          ${p ? `<span class="p">${p.exercises.map((x, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span>` : ""}</button>`;
       };
-      document.getElementById("rail").innerHTML =
-        PLAN.map((p) => tile(p.dow, DAY_SHORT[p.dow], p.short)).join("") + tile(0, "Fr–So", "Ruhe");
-      document.querySelectorAll(".tw-tile").forEach((b) => b.addEventListener("click", () => {
-        selected = Number(b.dataset.dow);
-        render();
+      const rail = document.getElementById("rail");
+      rail.innerHTML = PLAN.map((p) => tile(p.dow, DAY_SHORT[p.dow], p.short)).join("") + tile(0, "Fr–So", "Ruhe");
+      rail.querySelectorAll(".day").forEach((b) => b.addEventListener("click", () => {
+        selectDay(Number(b.dataset.dow));
+        rail.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
       }));
     }
 
-    function renderHero() {
+    /* Zifferblatt: ein Strich pro Satz, Übungen durch Lücken getrennt.
+       justDone = gerade abgehakte Übung, ihre Striche leuchten nacheinander auf. */
+    function renderDial(justDone) {
       const p = planFor(selected);
-      const el = document.getElementById("hero");
-      const isToday = selected === todayDow() || (!p && !planFor(todayDow()));
+      const dial = document.getElementById("dial");
+      const text = document.getElementById("dayText");
+      const isToday = p ? selected === todayDow() : !planFor(todayDow());
       if (!p) {
-        el.className = "tw-hero is-rest";
-        el.innerHTML = `
-          <div class="tw-eyebrow">${isToday ? "Heute · " : ""}Freitag bis Sonntag</div>
-          <div class="tw-title">Regeneration</div>
-          <p class="tw-desc">Muskeln wachsen in der Pause. Leichter Spaziergang oder Dehnen ist super, schweres Training nicht.</p>
-          <div class="tw-next">Montag geht es weiter mit <b>${PLAN[0].title}</b></div>`;
+        dial.innerHTML = `<svg class="ring" viewBox="0 0 400 400" aria-hidden="true">${
+          Array.from({ length: 60 }, (_, i) => tick(i * 6, 168, 180, "dim")).join("")}</svg>
+          <div class="dial-mid"><span class="big date">Ruhe</span></div>`;
+        text.innerHTML = `<p class="when">${isToday ? "Heute, " : ""}Freitag bis Sonntag</p>
+          <h2>Regeneration</h2>
+          <p class="note">Muskeln wachsen in der Pause. Leichter Spaziergang oder Dehnen ist super, schweres Training nicht.</p>`;
         return;
       }
-      const idx = PLAN.indexOf(p) + 1;
-      el.className = "tw-hero";
-      el.innerHTML = `
-        <div class="tw-eyebrow">${isToday ? "Heute · " : ""}${DAY_NAMES[p.dow]} · Tag ${idx} von 4</div>
-        <div class="tw-title">${escapeHtml(p.title)}</div>
-        <div class="tw-chips">${p.focus.map((f) => `<span>${escapeHtml(f)}</span>`).join("")}</div>
-        <div class="tw-stats">
-          <div><b>${p.exercises.length}</b><span>Übungen</span></div>
-          <div><b>${totalSets(p)}</b><span>Sätze</span></div>
-          <div><b>~${duration(p)}</b><span>Minuten</span></div>
-        </div>`;
-    }
-
-    /* ---- Erledigt-Status: pro Datum die Namen der abgehakten Übungen ---- */
-    const DONE_KEY = "training_done_v2";
-    let done = (() => { try { return JSON.parse(localStorage.getItem(DONE_KEY)) || {}; } catch (e) { return {}; } })();
-    for (const k of Object.keys(done)) if (daysUntil(k) < -7) delete done[k];
-    const saveDone = () => { try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) {} };
-    /* Datum des gewählten Wochentags in der aktuellen Woche (Mo–So) */
-    function dateForDow(dow) {
-      const d = new Date();
-      const mon = (d.getDay() + 6) % 7;
-      return toKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - mon + (dow + 6) % 7));
+      const set = doneSet(p), all = p.exercises.length, n = doneCount(p);
+      const GAP = 0.9, step = 360 / (totalSets(p) + all * GAP);
+      let u = GAP / 2 + 0.5, lines = "";
+      for (const x of p.exercises) {
+        const on = set.has(x.name);
+        for (let i = 0; i < x.sets; i++, u++) {
+          lines += tick(u * step, 148, 180, (on ? "on" : "") + (x.name === justDone ? " lit" : ""),
+            "stroke-width:13;" + (x.name === justDone ? `animation-delay:${i * 90}ms` : ""));
+        }
+        u += GAP;
+      }
+      dial.innerHTML = `<svg class="ring" viewBox="0 0 400 400" aria-hidden="true">${lines}</svg>
+        <div class="dial-mid" role="status"><span class="big" aria-hidden="true">${n}/${all}</span>
+          <span class="lbl" style="margin-top:2cqw">${n === all ? "geschafft" : "Übungen"}</span></div>`;
+      text.innerHTML = `<p class="when">${isToday ? "Heute, " : ""}${DAYS_LONG[p.dow]}</p>
+        <h2>${escapeHtml(p.title)}</h2>
+        <p class="note">${totalSets(p)} Sätze in rund ${duration(p)} Minuten</p>`;
     }
 
     const openTips = new Set();
     function renderExercises() {
       const p = planFor(selected);
-      const wrap = document.getElementById("exWrap");
-      if (!p) { wrap.hidden = true; return; }
-      wrap.hidden = false;
+      document.getElementById("exWrap").hidden = !p;
+      document.getElementById("planWrap").hidden = !!p;
+      if (!p) { renderPlan(); return; }
       const key = dateForDow(p.dow);
-      const set = new Set(done[key] || []);
-      const n = p.exercises.filter((x) => set.has(x.name)).length;
-      document.getElementById("exMeta").textContent = `${n} von ${p.exercises.length} erledigt`;
+      const set = doneSet(p);
       const list = document.getElementById("exList");
       list.innerHTML = p.exercises.map((x, i) => {
-        const on = set.has(x.name);
+        const on = set.has(x.name), open = openTips.has(x.name), n = splitName(x.name);
         return `
-        <li class="tw-ex ${on ? "done" : ""}" role="checkbox" tabindex="0" aria-checked="${on}" data-name="${escapeAttr(x.name)}">
-          <div class="row1">
-            <span class="num">${on ? ICON.check : String(i + 1).padStart(2, "0")}</span>
-            <span class="body">
-              <span class="name">${escapeHtml(x.name)}</span>
-              <span class="meta">${escapeHtml(Object.keys(x.hit)[0])} · ${x.rest} Pause</span>
-            </span>
-            <span class="dose"><b>${x.sets}×</b>${escapeHtml(x.reps)}</span>
+        <li class="ex ${on ? "done" : ""} ${open ? "open" : ""}" data-name="${escapeAttr(x.name)}">
+          <div class="ex-row">
+            <button class="ex-check" role="checkbox" aria-checked="${on}">
+              <span class="box">${ICON.check}</span>
+              <span class="what">
+                <span class="name">${escapeHtml(n.main)}</span>
+                <span class="meta">${escapeHtml(Object.keys(x.hit)[0] + (n.extra ? (n.extra.startsWith("oder ") ? ", alternativ " + n.extra.slice(5) : ", " + n.extra) : ""))}</span>
+              </span>
+              <span class="dose"><b>${x.sets} × ${escapeHtml(x.reps)}</b><span>${x.rest} Pause</span></span>
+            </button>
+            <button class="ex-more" aria-expanded="${open}" aria-controls="tip${i}" aria-label="Ausführung ${escapeAttr(n.main)}">${ICON.chevR}</button>
           </div>
-          <p class="tip" hidden><b>Ausführung</b>${escapeHtml(x.tip)}</p>
+          <p class="tip" id="tip${i}" ${open ? "" : "hidden"}>${escapeHtml(x.tip)}</p>
         </li>`;
       }).join("");
 
       const toggle = (li) => {
         const name = li.dataset.name;
-        if (set.has(name)) set.delete(name); else set.add(name);
+        const on = !set.has(name);
+        if (on) set.add(name); else set.delete(name);
         done[key] = [...set];
         saveDone();
-        renderExercises();
-        if (set.size === p.exercises.length) toast("Training erledigt 💪");
+        li.classList.toggle("done", on);
+        li.querySelector(".ex-check").setAttribute("aria-checked", on);
+        renderRail();
+        renderDial(on ? name : null);
+        if (on && doneCount(p) === p.exercises.length) toast("Training erledigt 💪");
       };
       /* Ausführung ein-/ausblenden, offene bleiben nach dem Abhaken offen */
       const showTip = (li) => {
         const tip = li.querySelector(".tip");
         tip.hidden = !tip.hidden;
         li.classList.toggle("open", !tip.hidden);
+        li.querySelector(".ex-more").setAttribute("aria-expanded", !tip.hidden);
         if (tip.hidden) openTips.delete(li.dataset.name); else openTips.add(li.dataset.name);
-        if (navigator.vibrate) navigator.vibrate(12);
       };
-      list.querySelectorAll(".tw-ex").forEach((li) => {
-        if (openTips.has(li.dataset.name)) { li.querySelector(".tip").hidden = false; li.classList.add("open"); }
+      list.querySelectorAll(".ex").forEach((li) => {
+        const check = li.querySelector(".ex-check");
         let timer = null, longFired = false, sx = 0, sy = 0;
         const cancel = () => { clearTimeout(timer); timer = null; li.classList.remove("holding"); };
-        li.addEventListener("pointerdown", (e) => {
+        check.addEventListener("pointerdown", (e) => {
           longFired = false; sx = e.clientX; sy = e.clientY;
           li.classList.add("holding");
-          timer = setTimeout(() => { longFired = true; cancel(); showTip(li); }, 450);
+          timer = setTimeout(() => {
+            longFired = true; cancel(); showTip(li);
+            if (navigator.vibrate) navigator.vibrate(12);
+          }, 450);
         });
-        li.addEventListener("pointermove", (e) => {
+        check.addEventListener("pointermove", (e) => {
           if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
         });
-        ["pointerup", "pointercancel", "pointerleave"].forEach((t) => li.addEventListener(t, cancel));
-        li.addEventListener("contextmenu", (e) => e.preventDefault());
-        li.addEventListener("click", () => {
+        ["pointerup", "pointercancel", "pointerleave"].forEach((t) => check.addEventListener(t, cancel));
+        check.addEventListener("contextmenu", (e) => e.preventDefault());
+        check.addEventListener("click", () => {
           if (longFired) { longFired = false; return; }
           toggle(li);
         });
-        li.addEventListener("keydown", (e) => {
-          if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(li); }
-          if (e.key === "i") showTip(li);
-        });
+        check.addEventListener("keydown", (e) => { longFired = false; if (e.key === "i") showTip(li); });
+        li.querySelector(".ex-more").addEventListener("click", () => showTip(li));
       });
     }
 
-    function renderVolume() {
-      const vol = {};
-      for (const p of PLAN) for (const x of p.exercises)
-        for (const [m, f] of Object.entries(x.hit)) vol[m] = (vol[m] || 0) + x.sets * f;
-      const order = ["Brust", "Rücken", "Schultern", "Bizeps", "Trizeps", "Nacken", "Bauch"];
-      const max = Math.max(...Object.values(vol));
-      const sel = planFor(selected);
-      const selHits = new Set(sel ? sel.exercises.flatMap((x) => Object.keys(x.hit)) : []);
-      document.getElementById("vol").innerHTML = order.filter((m) => vol[m]).map((m) => `
-        <div class="tw-bar ${selHits.has(m) ? "on" : ""}">
-          <span class="m">${m}</span>
-          <span class="track"><span style="width:${(vol[m] / max) * 100}%"></span></span>
-          <span class="v">${Math.round(vol[m])}</span>
-        </div>`).join("") +
-        `<p class="tw-foot">Mitbelastung zählt als halber Satz. Hervorgehoben: Muskeln am gewählten Tag.</p>`;
+    /* Ruhetag: die vier Trainingstage als Vorschau */
+    function renderPlan() {
+      const list = document.getElementById("planList");
+      list.innerHTML = PLAN.map((p) => `
+        <li><button class="row" data-dow="${p.dow}">
+          <span class="datebox"><span class="d">${DAY_SHORT[p.dow]}</span></span>
+          <span class="ev-text"><span class="t">${escapeHtml(p.title)}</span>
+            <span class="m">${p.exercises.length} Übungen, rund ${duration(p)} Minuten</span></span>
+          <span class="chev">${ICON.chevR}</span></button></li>`).join("");
+      list.querySelectorAll(".row").forEach((b) => b.addEventListener("click", () => {
+        selectDay(Number(b.dataset.dow));
+        window.scrollTo({ top: 0 });
+      }));
     }
 
-    function render() { renderRail(); renderHero(); renderExercises(); renderVolume(); }
+    function renderVolume() {
+      const sum = (plans) => {
+        const v = {};
+        for (const p of plans) for (const x of p.exercises)
+          for (const [m, f] of Object.entries(x.hit)) v[m] = (v[m] || 0) + x.sets * f;
+        return v;
+      };
+      const sel = planFor(selected);
+      const vol = sum(PLAN), day = sum(sel ? [sel] : []);
+      const order = ["Brust", "Rücken", "Schultern", "Bizeps", "Trizeps", "Nacken", "Bauch"];
+      const max = Math.max(...Object.values(vol));
+      document.getElementById("volNote").innerHTML =
+        (sel ? `<span class="swatch"></span>Anteil vom ${DAYS_LONG[sel.dow]}. ` : "") + "Mitbelastung zählt als halber Satz.";
+      document.getElementById("vol").innerHTML = order.filter((m) => vol[m]).map((m) => {
+        const d = day[m] || 0, pct = (n) => (n / max) * 100;
+        return `
+        <div>
+          <span>${m}</span>
+          <span class="track">${d ? `<i class="day-part" style="width:${pct(d)}%"></i>` : ""}${vol[m] > d ? `<i style="width:${pct(vol[m] - d)}%"></i>` : ""}</span>
+          <b>${Math.round(vol[m])}</b>
+        </div>`;
+      }).join("");
+    }
+
+    function render() { renderRail(); renderDial(); renderExercises(); renderVolume(); }
 
     mountTabbar("gym");
     render();

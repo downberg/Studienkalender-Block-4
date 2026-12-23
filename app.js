@@ -321,10 +321,10 @@ function splitTitle(raw) {
 }
 function displayTitle(e) { return splitTitle(e.title).title; }
 
-/* "14:00 · Raum 1.02 · Hr. Ortmann" oder, wenn alles fehlt, der Kategoriename */
+/* "14:00, Raum 1.02, Hr. Ortmann" oder, wenn alles fehlt, der Kategoriename */
 function eventMeta(e) {
   const cat = CATS[e.category] || CATS.lecture;
-  return [e.time, e.location, splitTitle(e.title).lecturer].filter(Boolean).join(" · ") || cat.label;
+  return [e.time, e.location, splitTitle(e.title).lecturer].filter(Boolean).join(", ") || cat.label;
 }
 
 /* Semester aus dem Datum: Apr-Sep = Sommer, Okt-Mär = Winter */
@@ -335,22 +335,31 @@ function semesterLabel(d = new Date()) {
   return `WiSe ${start}/${String(start + 1).slice(2)}`;
 }
 
-/* ============================ Tab-Leiste ============================ */
+/* ============================ Navigation ============================ */
 /* active: "home" | "cal" | "gym" | "kcal". onAdd: Funktion (Kalender) oder nichts (Link zur Kalenderseite). */
 function mountTabbar(active, onAdd) {
   const nav = document.getElementById("tabbar");
   if (!nav) return;
   const tab = (key, href, icon, label) =>
     `<a class="tab" href="${href}" ${active === key ? 'aria-current="page"' : ""}>${icon}<span>${label}</span></a>`;
+  const add = `${ICON.plus}<span aria-hidden="true">Neuer Termin</span>`;
   nav.innerHTML = `
-    <div class="tabs">
-      ${tab("home", "index.html", ICON.home, "Übersicht")}
-      ${tab("cal", "calendar.html", ICON.cal, "Kalender")}
-      ${tab("gym", "training.html", ICON.gym, "Training")}
-      ${tab("kcal", "kcal.html", ICON.flame, "Kalorien")}
-    </div>
+    <div class="brand">Studien&shy;kalender</div>
+    ${tab("home", "index.html", ICON.home, "Übersicht")}
+    ${tab("cal", "calendar.html", ICON.cal, "Kalender")}
+    ${tab("gym", "training.html", ICON.gym, "Training")}
+    ${tab("kcal", "kcal.html", ICON.flame, "Kalorien")}
     ${onAdd
-      ? `<button class="fab pressable" id="fabAdd" aria-label="Neuer Termin">${ICON.plus}</button>`
-      : `<a class="fab pressable" href="calendar.html?new=1" aria-label="Neuer Termin">${ICON.plus}</a>`}`;
+      ? `<button class="add pressable" id="fabAdd" aria-label="Neuer Termin">${add}</button>`
+      : `<a class="add pressable" href="calendar.html?new=1" aria-label="Neuer Termin">${add}</a>`}`;
   if (onAdd) nav.querySelector("#fabAdd").addEventListener("click", onAdd);
+}
+
+/* ============================ Zifferblatt ============================ */
+/* Ein Strich auf dem Zifferblatt (viewBox 400 x 400).
+   deg: Winkel im Uhrzeigersinn ab 12 Uhr, r1/r2: innerer und äußerer Radius. */
+function tick(deg, r1, r2, cls = "", style = "") {
+  const t = (deg * Math.PI) / 180, s = Math.sin(t), c = Math.cos(t);
+  const f = (n) => n.toFixed(1);
+  return `<line class="${cls}" x1="${f(200 + r1 * s)}" y1="${f(200 - r1 * c)}" x2="${f(200 + r2 * s)}" y2="${f(200 - r2 * c)}"${style ? ` style="${style}"` : ""}/>`;
 }

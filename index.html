@@ -3,58 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f3f3f5" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#e9eef0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c1f28" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Studienkalender" />
   <title>Studienkalender</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" href="icon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="preload" href="funnel-display.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="funnel-sans.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css?v=20" />
 </head>
 <body>
   <main class="app">
-    <header class="page-head">
-      <h1>Übersicht</h1>
-      <p class="sub" id="todayDate"></p>
+    <header class="head">
+      <h1 id="todayDate"></h1>
+      <p id="semester"></p>
     </header>
 
-    <section class="dash" aria-labelledby="h-exams" id="examSection" hidden>
-      <div class="section-head"><h2 id="h-exams">Klausuren</h2></div>
-      <div class="group" id="exams"></div>
-    </section>
+    <div class="split">
+      <div class="left">
+        <div class="dial" id="dial">
+          <svg class="ring" id="ring" viewBox="0 0 400 400">
+            <g id="ticks" aria-hidden="true"></g>
+            <circle class="grip" id="grip" cx="200" cy="200" r="168" tabindex="0" role="slider"
+              aria-label="Tag im Semester wählen" />
+          </svg>
+          <div class="dial-mid" id="mid"></div>
+        </div>
+        <p class="note" style="text-align:center;margin-top:12px">Dreh am Ring, um durchs Semester zu gehen</p>
+      </div>
 
-    <section class="dash" aria-labelledby="h-next">
-      <div class="section-head"><h2 id="h-next">Nächste Termine</h2></div>
-      <div class="group" id="upcoming"></div>
-    </section>
+      <div>
+        <section class="sec" aria-labelledby="h-today">
+          <h2 id="h-today">Heute</h2>
+          <div class="list" id="today"></div>
+        </section>
+        <section class="sec" aria-labelledby="h-exams" id="examSection" hidden>
+          <h2 id="h-exams">Klausuren</h2>
+          <div class="list" id="exams"></div>
+        </section>
+        <section class="sec" aria-labelledby="h-next">
+          <h2 id="h-next">Nächste Termine</h2>
+          <div class="list" id="upcoming"></div>
+          <a class="more" href="calendar.html">Alle Termine im Kalender</a>
+        </section>
+      </div>
+    </div>
   </main>
 
-  <nav class="tabbar" id="tabbar" aria-label="Hauptnavigation"></nav>
+  <nav class="nav" id="tabbar" aria-label="Hauptnavigation"></nav>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=20"></script>
+  <script src="plan.js?v=20"></script>
   <script>
     const data = loadEvents();
     mountTabbar("home");
 
-    document.getElementById("todayDate").textContent =
-      `${DAYS_LONG[new Date().getDay()]}, ${new Date().getDate()}. ${MONTHS[new Date().getMonth()]} · ${semesterLabel()}`;
+    const now = new Date();
+    document.getElementById("todayDate").innerHTML =
+      `${DAYS_LONG[now.getDay()]}, <span class="nb">${now.getDate()}. ${MONTHS[now.getMonth()]}</span>`;
+    document.getElementById("semester").textContent = semesterLabel();
 
-    /* ---- Countdown bis zu den anstehenden Klausuren ---- */
-    const exams = allEventsSorted(data).filter((e) => e.category === "exam" && daysUntil(e.date) >= 0);
+    const future = allEventsSorted(data).filter((e) => daysUntil(e.date) >= 0);
+    const exams = future.filter((e) => e.category === "exam");
+
+    /* ============================ Semester-Zifferblatt ============================
+       Ein Strich pro Tag, 1. Oktober (bzw. 1. April) steht oben. */
+    const sm = now.getMonth();
+    const semStart = sm >= 3 && sm <= 8 ? new Date(now.getFullYear(), 3, 1)
+      : new Date(sm >= 9 ? now.getFullYear() : now.getFullYear() - 1, 9, 1);
+    const DAYS = [];
+    const semEnd = new Date(semStart.getFullYear(), semStart.getMonth() + 6, 1);
+    for (let d = semStart; d < semEnd; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) DAYS.push(toKey(d));
+    const N = DAYS.length, todayIdx = DAYS.indexOf(todayKey());
+    const evs = DAYS.map((k) => getEventsForDate(data, k));
+    const angle = (i) => (i * 360) / N;
+    const RANK = ["exam", "abgabe", "block", "lecture", "holiday"];
+    let picked = null; // null = Countdown zur nächsten Klausur
+
+    function drawTicks() {
+      let out = "";
+      DAYS.forEach((k, i) => {
+        const cat = RANK.find((c) => evs[i].some((e) => e.category === c));
+        const dt = parseKey(k), we = dt.getDay() % 6 === 0;
+        const past = i < todayIdx ? " past" : "";
+        if (i !== todayIdx) out += tick(angle(i), cat === "exam" ? 154 : cat ? 162 : we ? 178 : 173, 184, (cat || (we ? "dim" : "")) + past);
+        if (dt.getDate() === 1) {
+          const t = (angle(i + 14) * Math.PI) / 180;
+          out += `<text x="${(200 + 139 * Math.sin(t)).toFixed(1)}" y="${(200 - 139 * Math.cos(t)).toFixed(1)}">${MONTHS_SHORT[dt.getMonth()]}</text>`;
+        }
+      });
+      out += tick(angle(todayIdx), 150, 192, "now");
+      if (picked !== null && picked !== todayIdx) out += tick(angle(picked), 150, 192, "pick");
+      document.getElementById("ticks").innerHTML = out;
+    }
+
+    function drawMid() {
+      const mid = document.getElementById("mid");
+      const grip = document.getElementById("grip");
+      const i = picked === null ? todayIdx : picked, k = DAYS[i], dt = parseKey(k);
+      grip.setAttribute("aria-valuemin", 0);
+      grip.setAttribute("aria-valuemax", N - 1);
+      grip.setAttribute("aria-valuenow", i);
+      grip.setAttribute("aria-valuetext", formatLongDate(k) + (evs[i].length ? ": " + evs[i].map(displayTitle).join(", ") : ""));
+      if (picked === null) {
+        const e = exams[0] || future[0];
+        if (!e) {
+          mid.innerHTML = `<span class="big">${dt.getDate()}</span><span class="lbl">Keine Termine geplant</span>`;
+          return;
+        }
+        const d = daysUntil(e.date);
+        mid.innerHTML = `<a href="calendar.html?d=${e.date}">
+          <span class="big ${d < 2 ? "date" : ""}" style="display:block">${d < 2 ? relativeLabel(d) : d}</span>
+          <span class="lbl">${d < 2 ? "" : "Tage bis "}${escapeHtml(displayTitle(e))}</span></a>`;
+        return;
+      }
+      const what = evs[i].length ? evs[i].map((e) => escapeHtml(displayTitle(e))).join(", ")
+        : lessonsOn(k).length ? "Unterricht" : "Nichts geplant";
+      mid.innerHTML = `<a href="calendar.html?d=${k}">
+        <span class="sub">${DAYS_LONG[dt.getDay()]}, ${relativeLabel(daysUntil(k)).replace(/^[HMG]/, (c) => c.toLowerCase())}</span>
+        <span class="big date" style="display:block">${dt.getDate()}. ${MONTHS_SHORT[dt.getMonth()]}</span>
+        <span class="lbl" style="margin-top:1.5cqw">${what}</span></a>
+        <button id="back">Zurück zu heute</button>`;
+      mid.querySelector("#back").addEventListener("click", () => pick(null));
+    }
+    function pick(i) {
+      if (i === picked) return;
+      picked = i;
+      drawTicks(); drawMid();
+      if (i !== null && evs[i].length && navigator.vibrate) navigator.vibrate(8);
+    }
+
+    /* Drehen mit Finger oder Maus. Termine rasten leicht ein. */
+    const grip = document.getElementById("grip");
+    const ring = document.getElementById("ring");
+    let turning = false;
+    function pickAt(e) {
+      const r = ring.getBoundingClientRect();
+      const a = Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY);
+      const raw = Math.round((((a * 180) / Math.PI + 360) % 360) / 360 * N) % N;
+      const near = [raw, raw - 1, raw + 1].map((n) => (n + N) % N).find((n) => evs[n].length);
+      pick(near === undefined ? raw : near);
+    }
+    grip.addEventListener("pointerdown", (e) => { turning = true; grip.setPointerCapture(e.pointerId); pickAt(e); });
+    grip.addEventListener("pointermove", (e) => { if (turning) pickAt(e); });
+    ["pointerup", "pointercancel"].forEach((t) => grip.addEventListener(t, () => { turning = false; }));
+    grip.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 7, PageDown: -7 }[e.key];
+      if (step) { e.preventDefault(); pick(((picked === null ? todayIdx : picked) + step + N) % N); }
+      if (e.key === "Escape" || e.key === "Home") { e.preventDefault(); pick(null); }
+    });
+
+    /* ============================ Heute ============================ */
+    function renderToday() {
+      const row = (href, key, t, m) => `<a class="row" href="${href}"><span class="key">${key}</span>
+        <span class="ev-text"><span class="t">${t}</span>${m ? `<span class="m">${m}</span>` : ""}</span>
+        <span class="chev">${ICON.chevR}</span></a>`;
+      const k = todayKey();
+      let html = getEventsForDate(data, k).map((e) => row(`calendar.html?d=${k}`,
+        escapeHtml((CATS[e.category] || CATS.lecture).label), escapeHtml(displayTitle(e)), escapeHtml(eventMeta(e)))).join("");
+      const les = lessonsOn(k);
+      if (les.length) html += row(`calendar.html?d=${k}`, "Unterricht",
+        les.map((l) => SUBJECT_NAMES[l.subject] || l.subject).join(", "), `${les[0].start} bis ${les[les.length - 1].end}`);
+      const p = planFor(todayDow());
+      if (p) {
+        const n = doneCount(p), all = p.exercises.length;
+        html += row("training.html", "Training", escapeHtml(p.title),
+          n === all ? "Geschafft" : n ? `${n} von ${all} Übungen erledigt` : `${all} Übungen, rund ${duration(p)} Minuten`);
+      } else html += row("training.html", "Training", "Ruhetag", `Montag: ${escapeHtml(PLAN[0].title)}`);
+      const total = calorieTotal(loadCalories(), k), goal = Number(localStorage.getItem("calorie_goal")) || 2500;
+      const f = (n) => Math.round(n).toLocaleString("de-DE");
+      html += row("kcal.html", "Kalorien", `${f(total)} kcal`,
+        total > goal ? `${f(total - goal)} über dem Ziel` : `noch ${f(goal - total)} bis zum Ziel`);
+      document.getElementById("today").innerHTML = html;
+    }
+
+    /* ============================ Klausuren ============================ */
     if (exams.length) {
       document.getElementById("examSection").hidden = false;
       document.getElementById("exams").innerHTML = exams.map((e) => {
-        const d = daysUntil(e.date);
-        const dt = parseKey(e.date);
-        const sub = [`${DAYS_LONG[dt.getDay()]}, ${dt.getDate()}. ${MONTHS[dt.getMonth()]}`, e.time]
-          .filter(Boolean).join(" · ");
-        const count = d > 1
-          ? `<span class="num">${d}</span><span class="unit">Tage</span>`
-          : `<span class="num">${relativeLabel(d)}</span>`;
+        const d = daysUntil(e.date), dt = parseKey(e.date);
+        const sub = [`${DAYS_LONG[dt.getDay()]}, ${dt.getDate()}. ${MONTHS[dt.getMonth()]}`, e.time && `${e.time} Uhr`]
+          .filter(Boolean).join(", ");
         return `
           <a class="row" href="calendar.html?d=${e.date}">
             <span class="bar bg-exam"></span>
@@ -62,43 +196,40 @@
               <span class="t">${escapeHtml(displayTitle(e))}</span>
               <span class="m">${escapeHtml(sub)}</span>
             </span>
-            <span class="count ${d <= 7 ? "soon" : ""}">${count}</span>
+            <span class="count ${d <= 7 ? "soon" : ""}">${d > 1 ? `${d}<small>Tage</small>` : relativeLabel(d)}</span>
           </a>`;
       }).join("");
     }
 
-    /* ---- Die nächsten 5 anstehenden Termine (alle Kategorien) ---- */
-    const future = allEventsSorted(data).filter((e) => daysUntil(e.date) >= 0);
-    const wrap = document.getElementById("upcoming");
+    /* ============================ Nächste 5 Termine ============================ */
+    document.getElementById("upcoming").innerHTML = future.length ? future.slice(0, 5).map((e) => {
+      const dt = parseKey(e.date);
+      const cat = CATS[e.category] || CATS.lecture;
+      return `
+        <a class="row" href="calendar.html?d=${e.date}">
+          <span class="datebox">
+            <span class="d">${dt.getDate()}</span>
+            <span class="m">${MONTHS_SHORT[dt.getMonth()]}</span>
+          </span>
+          <span class="bar bg-${cat.cls}"></span>
+          <span class="ev-text">
+            <span class="t">${escapeHtml(displayTitle(e))}</span>
+            <span class="m">${escapeHtml(eventMeta(e))}</span>
+          </span>
+          <span class="when">${relativeLabel(daysUntil(e.date))}</span>
+        </a>`;
+    }).join("") : `
+      <div class="empty">
+        <div class="t">Keine anstehenden Termine</div>
+        <div class="m">Trag deinen nächsten Termin ein, dann erscheint er hier.</div>
+        <a class="more" href="calendar.html?new=1">Termin hinzufügen</a>
+      </div>`;
 
-    if (future.length === 0) {
-      wrap.innerHTML = `
-        <div class="empty">
-          <div class="t">Keine anstehenden Termine</div>
-          <div class="m">Trag deinen nächsten Termin ein, dann erscheint er hier.</div>
-          <a class="link-btn pressable" href="calendar.html?new=1">Termin hinzufügen</a>
-        </div>`;
-    } else {
-      wrap.innerHTML = future.slice(0, 5).map((e) => {
-        const dt = parseKey(e.date);
-        const cat = CATS[e.category] || CATS.lecture;
-        const d = daysUntil(e.date);
-        return `
-          <a class="row" href="calendar.html?d=${e.date}">
-            <span class="datebox ${d === 0 ? "is-today" : ""}">
-              <span class="d">${dt.getDate()}</span>
-              <span class="m">${MONTHS_SHORT[dt.getMonth()]}</span>
-            </span>
-            <span class="bar bg-${cat.cls}"></span>
-            <span class="ev-text">
-              <span class="t">${escapeHtml(displayTitle(e))}</span>
-              <span class="m">${escapeHtml(eventMeta(e))}</span>
-            </span>
-            <span class="when">${relativeLabel(d)}</span>
-          </a>`;
-      }).join("") + (future.length > 5
-        ? `<a class="group-btn" href="calendar.html">Alle Termine im Kalender</a>` : "");
-    }
+    drawTicks(); drawMid(); renderToday();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      if (DAYS[todayIdx] !== todayKey()) location.reload(); else renderToday();
+    });
   </script>
 </body>
 </html>
